@@ -1,21 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import API from "../api/axios";
-
-interface User {
-  id: string;
-  email: string;
-  name?: string;
-}
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  login: (user: User, token?: string) => void;
-  logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
+import { getApiErrorMessage } from "../utils/apiError";
+import { AuthContext, type User } from "./authCore";
 const AUTH_USER_KEY = "auth_user";
 const AUTH_TOKEN_KEY = "auth_token";
 
@@ -66,9 +52,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const res = await API.get("/auth/me");
       setUser(res.data);
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(res.data));
-    } catch (error: any) {
-      if (error.response?.status !== 401 && error.response?.status !== 403) {
-        console.error("Auth bootstrap failed", error);
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error, "Auth bootstrap failed");
+      if (message !== "Not authorized" && message !== "Not authorized, token failed") {
+        console.error("Auth bootstrap failed");
       }
       setUser(null);
       localStorage.removeItem(AUTH_USER_KEY);
@@ -87,8 +74,4 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  return useContext(AuthContext)!;
 };

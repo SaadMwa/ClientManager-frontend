@@ -33,7 +33,6 @@ interface Client {
 
 interface Stats {
   totalClients: number;
-  totalNotes: number;
   recentClients: number;
 }
 
@@ -110,6 +109,7 @@ const AddClients = () => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["clients", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 
@@ -138,6 +138,7 @@ const AddClients = () => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["clients", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 
@@ -174,6 +175,7 @@ const AddClients = () => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["clients", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 
@@ -184,9 +186,9 @@ const AddClients = () => {
     () => [
       { label: "Total clients", value: statsQuery.data?.totalClients ?? 0 },
       { label: "New this week", value: statsQuery.data?.recentClients ?? 0 },
-      { label: "Total notes", value: statsQuery.data?.totalNotes ?? 0 },
+      { label: "Active directory", value: clientsQuery.data?.clients.length ?? 0 },
     ],
-    [statsQuery.data]
+    [clientsQuery.data?.clients.length, statsQuery.data]
   );
 
   const requestDelete = (clientId: string) => {
@@ -246,7 +248,7 @@ const AddClients = () => {
       link.click();
       URL.revokeObjectURL(url);
       toast.success("CSV exported");
-    } catch (error) {
+    } catch {
       toast.error("CSV export failed");
     }
   };
@@ -256,7 +258,7 @@ const AddClients = () => {
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[rgb(var(--text-2))]">Client intake</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-[rgb(var(--text-2))]">Client manager</p>
             <h1 className="text-3xl font-semibold text-[rgb(var(--text-1))] dark:text-white">Clients</h1>
             <p className="mt-1 text-sm text-[rgb(var(--text-2))] dark:text-gray-300">
               Capture new clients fast and keep your pipeline tidy.

@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../Context/authContext";
+import { useAuth } from "../Context/useAuth";
 import Skeleton from "./ui/Skeleton";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {

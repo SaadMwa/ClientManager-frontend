@@ -26,17 +26,23 @@ import Select from "../components/ui/Select";
 import Skeleton from "../components/ui/Skeleton";
 import Tooltip from "../components/ui/Tooltip";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { getDeadlineStatus, toDateInputValue } from "../utils/deadline";
+import { formatCurrency } from "../utils/formatters";
 
 interface Project {
   _id: string;
   name: string;
-  clientId: {
-    _id: string;
-    name: string;
-  };
+  clientId:
+    | {
+  _id: string;
+  name: string;
+      }
+    | string
+    | null;
   estimatedHours: number;
   agreedPrice: number;
   status: "active" | "completed";
+  deadline?: string | null;
   createdAt: string;
 }
 
@@ -50,7 +56,11 @@ interface ProjectFormValues {
   clientId: string;
   estimatedHours: number;
   agreedPrice: number;
+  deadline: string;
 }
+
+const EMPTY_PROJECTS: Project[] = [];
+const EMPTY_CLIENTS: Client[] = [];
 
 const listVariants = {
   hidden: { opacity: 0, y: 12 },
@@ -60,6 +70,16 @@ const listVariants = {
     transition: { delay: index * 0.04, duration: 0.35 },
   }),
   exit: { opacity: 0, y: 12, transition: { duration: 0.2 } },
+};
+
+const getProjectClientId = (project: Project) => {
+  if (!project.clientId) return "";
+  return typeof project.clientId === "string" ? project.clientId : project.clientId._id;
+};
+
+const getProjectClientName = (project: Project) => {
+  if (!project.clientId || typeof project.clientId === "string") return "Deleted or unavailable client";
+  return project.clientId.name;
 };
 
 const Projects = () => {
@@ -78,6 +98,7 @@ const Projects = () => {
       clientId: "",
       estimatedHours: 0,
       agreedPrice: 0,
+      deadline: "",
     },
   });
 
@@ -94,6 +115,11 @@ const Projects = () => {
     },
   });
 
+  const invalidateProjectData = () => {
+    queryClient.invalidateQueries({ queryKey: ["projects"] });
+    queryClient.invalidateQueries({ queryKey: ["analytics"] });
+  };
+
   const saveMutation = useMutation({
     mutationFn: async (payload: ProjectFormValues) => {
       if (editingProject) {
@@ -106,10 +132,19 @@ const Projects = () => {
       const previous = queryClient.getQueryData<Project[]>(["projects"]);
 
       if (editingProject && previous) {
+        const selectedClient = clients.find((client) => client._id === payload.clientId);
         queryClient.setQueryData(
           ["projects"],
           previous.map((project) =>
-            project._id === editingProject._id ? { ...project, ...payload } : project
+            project._id === editingProject._id
+              ? {
+                  ...project,
+                  ...payload,
+                  clientId: selectedClient
+                    ? { _id: selectedClient._id, name: selectedClient.name }
+                    : project.clientId,
+                }
+              : project
           )
         );
       }
@@ -119,10 +154,10 @@ const Projects = () => {
       toast.success(editingProject ? "Project updated" : "Project created");
       setIsFormOpen(false);
       setEditingProject(null);
-      form.reset({ name: "", clientId: "", estimatedHours: 0, agreedPrice: 0 });
+      form.reset({ name: "", clientId: "", estimatedHours: 0, agreedPrice: 0, deadline: "" });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      invalidateProjectData();
     },
     onError: (_error, _vars, context) => {
       if (context?.previous) {
@@ -149,7 +184,7 @@ const Projects = () => {
       toast.success("Project deleted");
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      invalidateProjectData();
     },
     onError: (_error, _vars, context) => {
       if (context?.previous) {
@@ -164,7 +199,11 @@ const Projects = () => {
       const newStatus = project.status === "active" ? "completed" : "active";
       return (
         await API.put(`/projects/${project._id}`, {
-          ...project,
+          name: project.name,
+          clientId: getProjectClientId(project),
+          estimatedHours: project.estimatedHours,
+          agreedPrice: project.agreedPrice,
+          deadline: toDateInputValue(project.deadline),
           status: newStatus,
         })
       ).data as Project;
@@ -187,7 +226,7 @@ const Projects = () => {
       toast.success("Project status updated");
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      invalidateProjectData();
     },
     onError: (_error, _vars, context) => {
       if (context?.previous) {
@@ -197,8 +236,8 @@ const Projects = () => {
     },
   });
 
-  const projects = projectsQuery.data ?? [];
-  const clients = clientsQuery.data ?? [];
+  const projects = projectsQuery.data ?? EMPTY_PROJECTS;
+  const clients = clientsQuery.data ?? EMPTY_CLIENTS;
 
   const filteredProjects = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
@@ -206,7 +245,7 @@ const Projects = () => {
     return projects.filter(
       (project) =>
         project.name.toLowerCase().includes(term) ||
-        project.clientId?.name?.toLowerCase().includes(term)
+        getProjectClientName(project).toLowerCase().includes(term)
     );
   }, [projects, debouncedSearch]);
 
@@ -225,7 +264,7 @@ const Projects = () => {
 
   const openCreate = () => {
     setEditingProject(null);
-    form.reset({ name: "", clientId: "", estimatedHours: 0, agreedPrice: 0 });
+    form.reset({ name: "", clientId: "", estimatedHours: 0, agreedPrice: 0, deadline: "" });
     setIsFormOpen(true);
   };
 
@@ -233,9 +272,10 @@ const Projects = () => {
     setEditingProject(project);
     form.reset({
       name: project.name,
-      clientId: project.clientId?._id ?? "",
+      clientId: getProjectClientId(project),
       estimatedHours: project.estimatedHours,
       agreedPrice: project.agreedPrice,
+      deadline: toDateInputValue(project.deadline),
     });
     setIsFormOpen(true);
   };
@@ -303,7 +343,7 @@ const Projects = () => {
               <CurrencyDollarIcon className="h-4 w-4 text-[rgb(var(--brand-2))]" />
             </div>
             <p className="mt-3 text-2xl font-semibold">
-              ${totals.value.toLocaleString()}
+              {formatCurrency(totals.value)}
             </p>
           </Card>
         </div>
@@ -354,21 +394,23 @@ const Projects = () => {
         ) : (
           <div className={view === "grid" ? "grid gap-4 md:grid-cols-2" : "space-y-3"}>
             <AnimatePresence>
-              {filteredProjects.map((project, index) => (
-                <motion.div
-                  key={project._id}
-                  custom={index}
-                  variants={listVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                >
-                  <Card className="flex h-full flex-col gap-4 p-5 transition hover:-translate-y-1 hover:shadow-xl">
+              {filteredProjects.map((project, index) => {
+                const deadline = getDeadlineStatus(project.deadline, project.status);
+                return (
+                  <motion.div
+                    key={project._id}
+                    custom={index}
+                    variants={listVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                  >
+                    <Card className="flex h-full flex-col gap-4 p-5 transition hover:-translate-y-1 hover:shadow-xl">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h3 className="text-lg font-semibold">{project.name}</h3>
                         <p className="text-sm text-[rgb(var(--text-2))]">
-                          Client: {project.clientId?.name || "Unknown"}
+                          Client: {getProjectClientName(project)}
                         </p>
                       </div>
                       <Badge tone={project.status === "completed" ? "success" : "warning"}>
@@ -385,8 +427,17 @@ const Projects = () => {
                       <div>
                         <p className="text-xs uppercase tracking-[0.2em]">Agreed</p>
                         <p className="mt-1 text-base font-semibold text-[rgb(var(--text-1))]">
-                          ${project.agreedPrice.toLocaleString()}
+                          {formatCurrency(project.agreedPrice)}
                         </p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <p className="text-xs uppercase tracking-[0.2em]">Deadline</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <p className="text-base font-semibold text-[rgb(var(--text-1))]">
+                            {deadline.dateLabel}
+                          </p>
+                          <Badge tone={deadline.tone}>{deadline.label}</Badge>
+                        </div>
                       </div>
                     </div>
                     <div className="mt-auto flex flex-wrap items-center gap-2">
@@ -419,9 +470,10 @@ const Projects = () => {
                         </Button>
                       </Tooltip>
                     </div>
-                  </Card>
-                </motion.div>
-              ))}
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
           </div>
         )}
@@ -437,10 +489,10 @@ const Projects = () => {
           className="space-y-4"
         >
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
+            <label htmlFor="project-client" className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
               Client
             </label>
-            <Select {...form.register("clientId", { required: true })}>
+            <Select id="project-client" {...form.register("clientId", { required: true })}>
               <option value="">Select client</option>
               {clients.map((client) => (
                 <option key={client._id} value={client._id}>
@@ -448,24 +500,32 @@ const Projects = () => {
                 </option>
               ))}
             </Select>
+            {form.formState.errors.clientId && (
+              <p className="text-xs text-[rgb(var(--danger))]">Choose a client for this project.</p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
+            <label htmlFor="project-name" className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
               Project name
             </label>
             <Input
+              id="project-name"
               {...form.register("name", { required: true })}
               placeholder="Revamp onboarding flow"
             />
+            {form.formState.errors.name && (
+              <p className="text-xs text-[rgb(var(--danger))]">Project name is required.</p>
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
+              <label htmlFor="project-hours" className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
                 Estimated hours
               </label>
               <Input
+                id="project-hours"
                 type="number"
                 min={0}
                 step={0.5}
@@ -473,15 +533,26 @@ const Projects = () => {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
+              <label htmlFor="project-price" className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
                 Agreed price
               </label>
               <Input
+                id="project-price"
                 type="number"
                 min={0}
                 {...form.register("agreedPrice", { valueAsNumber: true })}
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="project-deadline" className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">
+              Deadline
+            </label>
+            <Input id="project-deadline" type="date" {...form.register("deadline")} />
+            <p className="text-xs text-[rgb(var(--text-2))]">
+              Optional, but useful for spotting overdue work.
+            </p>
           </div>
 
           <div className="flex items-center justify-between pt-4">

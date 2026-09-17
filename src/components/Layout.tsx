@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../Context/authContext";
+import { useAuth } from "../Context/useAuth";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bars3Icon,
@@ -20,22 +20,47 @@ const navItems = [
   { label: "Clients", to: "/clients", icon: ChartBarIcon },
 ];
 
+type ThemeMode = "light" | "dark" | "system";
+
+const getStoredTheme = (): ThemeMode => {
+  if (typeof window === "undefined") return "system";
+  const stored = window.localStorage.getItem("theme");
+  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+};
+
+const prefersDark = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const stored = window.localStorage.getItem("theme");
-    if (stored) return stored === "dark";
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-  });
+  const [theme, setTheme] = useState<ThemeMode>(getStoredTheme);
+  const [systemDark, setSystemDark] = useState(prefersDark);
+  const isDark = theme === "dark" || (theme === "system" && systemDark);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", isDark);
-    window.localStorage.setItem("theme", isDark ? "dark" : "light");
-  }, [isDark]);
+    window.localStorage.setItem("theme", theme);
+  }, [isDark, theme]);
+
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!media) return;
+
+    const handleChange = () => setSystemDark(media.matches);
+    handleChange();
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  const cycleTheme = () => {
+    setTheme((current) => (current === "system" ? "light" : current === "light" ? "dark" : "system"));
+  };
+
+  const themeLabel =
+    theme === "system" ? `System ${isDark ? "dark" : "light"}` : theme === "dark" ? "Dark mode" : "Light mode";
 
   const handleLogout = async () => {
     await logout();
@@ -81,13 +106,13 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
             </nav>
 
             <button
-              onClick={() => setIsDark((prev) => !prev)}
+              onClick={cycleTheme}
               className="mt-6 inline-flex w-full items-center justify-between rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-2))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-1))] transition hover:-translate-y-[1px]"
-              aria-label="Toggle dark mode"
+              aria-label="Change theme"
             >
               <span className="flex items-center gap-2">
                 {isDark ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
-                {isDark ? "Light mode" : "Dark mode"}
+                {themeLabel}
               </span>
             </button>
 
@@ -182,13 +207,13 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
               </nav>
 
               <button
-                onClick={() => setIsDark((prev) => !prev)}
+                onClick={cycleTheme}
                 className="mt-6 inline-flex w-full items-center justify-between rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-2))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-1))] transition hover:-translate-y-[1px]"
-                aria-label="Toggle dark mode"
+                aria-label="Change theme"
               >
                 <span className="flex items-center gap-2">
                   {isDark ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
-                  {isDark ? "Light mode" : "Dark mode"}
+                  {themeLabel}
                 </span>
               </button>
 

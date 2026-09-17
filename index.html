@@ -12,6 +12,15 @@
       name="description"
       content="Freeee helps freelancers manage clients, projects, and revenue with a clean and trusted workflow."
     />
+    <script>
+      (() => {
+        const stored = localStorage.getItem("theme") || "system";
+        const dark =
+          stored === "dark" ||
+          (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
     <title>Freeee | Freelancer Client Manager</title>
   </head>
   <body>

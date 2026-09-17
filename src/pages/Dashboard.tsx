@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -21,6 +21,7 @@ import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
+import { formatCompactCurrency, formatCurrency } from "../utils/formatters";
 
 interface RevenueRow {
   _id: { year: number; month: number };
@@ -29,15 +30,10 @@ interface RevenueRow {
 
 interface Stats {
   totalClients: number;
-  totalNotes: number;
   recentClients: number;
 }
 
-const formatCurrency = (value: number) => `$${Math.round(value).toLocaleString()}`;
-
 const Dashboard = () => {
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
   const revenueQuery = useQuery({
     queryKey: ["analytics", "revenue"],
     queryFn: async () => (await API.get("/analytics/revenue")).data as RevenueRow[],
@@ -86,12 +82,21 @@ const Dashboard = () => {
   };
 
   const isLoading = revenueQuery.isLoading || projectsQuery.isLoading || statsQuery.isLoading;
-
-  useEffect(() => {
-    if (!isLoading) {
-      setLastUpdated((current) => current ?? new Date());
-    }
-  }, [isLoading]);
+  const chartStroke = "rgb(var(--brand-2))";
+  const axisColor = "rgb(var(--text-2))";
+  const gridColor = "rgba(148,163,184,0.25)";
+  const tooltipStyle = {
+    background: "rgb(var(--surface-1))",
+    border: "1px solid rgb(var(--stroke-1))",
+    borderRadius: 8,
+    color: "rgb(var(--text-1))",
+  };
+  const lastUpdatedAt = Math.max(
+    revenueQuery.dataUpdatedAt,
+    projectsQuery.dataUpdatedAt,
+    statsQuery.dataUpdatedAt
+  );
+  const lastUpdated = lastUpdatedAt > 0 ? new Date(lastUpdatedAt) : null;
 
   return (
     <Layout>
@@ -109,7 +114,6 @@ const Dashboard = () => {
               variant="secondary"
               onClick={async () => {
                 await Promise.all([revenueQuery.refetch(), projectsQuery.refetch(), statsQuery.refetch()]);
-                setLastUpdated(new Date());
               }}
             >
               Refresh
@@ -164,15 +168,23 @@ const Dashboard = () => {
                 <AreaChart data={series}>
                   <defs>
                     <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.05} />
+                      <stop offset="5%" stopColor={chartStroke} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={chartStroke} stopOpacity={0.05} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="4 6" stroke="rgba(148,163,184,0.2)" />
-                  <XAxis dataKey="month" />
-                  <YAxis tickFormatter={(value) => `$${value / 1000}k`} />
-                  <Tooltip formatter={(value: number) => formatCurrency(value)} labelFormatter={(label) => `Month: ${label}`} />
-                  <Area type="monotone" dataKey="revenue" stroke="#2563eb" fill="url(#rev)" strokeWidth={2} />
+                  <CartesianGrid strokeDasharray="4 6" stroke={gridColor} />
+                  <XAxis dataKey="month" tick={{ fill: axisColor }} axisLine={{ stroke: axisColor }} />
+                  <YAxis
+                    tick={{ fill: axisColor }}
+                    axisLine={{ stroke: axisColor }}
+                    tickFormatter={(value) => formatCompactCurrency(Number(value))}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(value: number) => formatCurrency(value)}
+                    labelFormatter={(label) => `Month: ${label}`}
+                  />
+                  <Area type="monotone" dataKey="revenue" stroke={chartStroke} fill="url(#rev)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             )}

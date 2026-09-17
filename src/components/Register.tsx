@@ -11,6 +11,7 @@ import {
   UserIcon,
 } from "@heroicons/react/24/outline";
 import API from "../api/axios";
+import { getApiErrorMessage } from "../utils/apiError";
 import Button from "./ui/Button";
 
 const schema = z.object({
@@ -49,14 +50,8 @@ const Register = () => {
       });
       setSuccess("Registration successful! Redirecting to login...");
       setTimeout(() => navigate("/login", { replace: true }), 1500);
-    } catch (error: any) {
-      if (error.response && error.response.data) {
-        setServerError(error.response.data.message || "Registration failed");
-      } else if (error.request) {
-        setServerError("No response from server. Please check your connection.");
-      } else {
-        setServerError("Registration failed. Please try again.");
-      }
+    } catch (error: unknown) {
+      setServerError(getApiErrorMessage(error, "Registration failed. Please try again."));
     }
   };
 

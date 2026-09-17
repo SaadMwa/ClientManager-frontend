@@ -11,7 +11,8 @@ import {
   UserIcon,
 } from "@heroicons/react/24/outline";
 import API from "../api/axios";
-import { useAuth } from "../Context/authContext";
+import { useAuth } from "../Context/useAuth";
+import { getApiErrorMessage } from "../utils/apiError";
 import Button from "./ui/Button";
 
 const schema = z.object({
@@ -62,8 +63,8 @@ function Login() {
 
       login(response.data.user, response.data.token);
       navigate("/dashboard", { replace: true });
-    } catch (err: any) {
-      setServerError(err.response?.data?.message || "Login failed");
+    } catch (error: unknown) {
+      setServerError(getApiErrorMessage(error, "Login failed"));
       setRedirecting(false);
     }
   };

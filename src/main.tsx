@@ -29,10 +29,10 @@ createRoot(document.getElementById("root")!).render(
             toastOptions={{
               duration: 3000,
               style: {
-                background: "white",
-                color: "rgb(14, 18, 32)",
-                border: "1px solid rgb(222, 229, 240)",
-                boxShadow: "0 12px 30px -20px rgba(17, 24, 39, 0.4)",
+                background: "rgb(var(--surface-1))",
+                color: "rgb(var(--text-1))",
+                border: "1px solid rgb(var(--stroke-1))",
+                boxShadow: "var(--shadow-1)",
               },
             }}
           />

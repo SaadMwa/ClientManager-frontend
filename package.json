@@ -7,15 +7,16 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.2.2",
     "@headlessui/react": "^2.1.2",
     "@heroicons/react": "^2.2.0",
+    "@hookform/resolvers": "^5.2.2",
+    "@tailwindcss/vite": "^4.2.0",
     "@tanstack/react-query": "^5.90.2",
     "@tanstack/react-virtual": "^3.13.2",
-    "@tailwindcss/vite": "^4.2.0",
     "axios": "^1.13.5",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.23.5",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
