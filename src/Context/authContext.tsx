@@ -3,26 +3,14 @@ import API from "../api/axios";
 import { getApiErrorMessage } from "../utils/apiError";
 import { AuthContext, type User } from "./authCore";
 const AUTH_USER_KEY = "auth_user";
-const AUTH_TOKEN_KEY = "auth_token";
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    const raw = localStorage.getItem(AUTH_USER_KEY);
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw) as User;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const login = (nextUser: User, token?: string) => {
+  const login = (nextUser: User) => {
     setUser(nextUser);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser));
-    if (token) {
-      localStorage.setItem(AUTH_TOKEN_KEY, token);
-    }
     setLoading(false);
   };
 
@@ -34,20 +22,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } finally {
       setUser(null);
       localStorage.removeItem(AUTH_USER_KEY);
-      localStorage.removeItem(AUTH_TOKEN_KEY);
       setLoading(false);
     }
   };
 
   const fetchUser = async () => {
-    const token = localStorage.getItem(AUTH_TOKEN_KEY);
-    if (!token) {
-      setUser(null);
-      localStorage.removeItem(AUTH_USER_KEY);
-      setLoading(false);
-      return;
-    }
-
     try {
       const res = await API.get("/auth/me");
       setUser(res.data);
@@ -59,7 +38,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
       setUser(null);
       localStorage.removeItem(AUTH_USER_KEY);
-      localStorage.removeItem(AUTH_TOKEN_KEY);
     } finally {
       setLoading(false);
     }
@@ -67,6 +45,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     void fetchUser();
+  }, []);
+
+  useEffect(() => {
+    const clearExpiredSession = () => {
+      setUser(null);
+      localStorage.removeItem(AUTH_USER_KEY);
+    };
+    window.addEventListener("auth:unauthorized", clearExpiredSession);
+    return () => window.removeEventListener("auth:unauthorized", clearExpiredSession);
   }, []);
 
   return (

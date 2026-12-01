@@ -9,7 +9,7 @@ export interface User {
 export interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (user: User, token?: string) => void;
+  login: (user: User) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }

@@ -19,42 +19,43 @@ const registerAndLogin = async (page: import("@playwright/test").Page, email: st
 
   await page.getByPlaceholder("Email Address").fill(email);
   await page.getByPlaceholder("Password").fill(password);
+  const loginResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/auth/login") && response.request().method() === "POST"
+  );
   await page.getByRole("button", { name: /sign in/i }).click();
+  const response = await loginResponse;
+  expect(await response.json()).not.toHaveProperty("token");
+  const tokenCookie = (await page.context().cookies()).find((cookie) => cookie.name === "token");
+  expect(tokenCookie?.httpOnly).toBe(true);
   await page.waitForURL(/\/dashboard/);
 };
 
-const getToken = async (page: import("@playwright/test").Page) =>
-  page.evaluate(() => window.localStorage.getItem("auth_token"));
-
 const apiRequest = async (
-  request: import("@playwright/test").APIRequestContext,
+  page: import("@playwright/test").Page,
   method: "get" | "post" | "put" | "delete",
   path: string,
-  token: string,
   data?: Record<string, unknown>
 ) => {
-  const response = await request[method](`${apiURL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const origin = new URL(process.env.E2E_BASE_URL!).origin;
+  return page.request[method](`${apiURL}${path}`, {
+    headers: { Origin: origin, "X-CSRF-Protection": "1" },
     data,
   });
-  return response;
 };
 
-test("complete freelancer client/project journey", async ({ page, request }) => {
+test("complete freelancer client/project journey", async ({ page }) => {
   const id = unique();
   const password = "E2e-password-123";
   const firstEmail = `e2e-first-${id}@example.test`;
   const secondEmail = `e2e-second-${id}@example.test`;
   const clientName = `E2E Client ${id}`;
   const projectName = `E2E Project ${id}`;
-  let firstToken = "";
   let projectId = "";
   let clientId = "";
 
   await registerAndLogin(page, firstEmail, password);
-  firstToken = (await getToken(page)) || "";
-  expect(firstToken).toBeTruthy();
-
+  await page.reload();
+  await expect(page).toHaveURL(/\/dashboard/);
   await page.goto("/clients");
   await page.getByPlaceholder("Client name").fill(clientName);
   await page.getByPlaceholder("Client email").fill(`client-${id}@example.test`);
@@ -94,21 +95,15 @@ test("complete freelancer client/project journey", async ({ page, request }) => 
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
-  const projectsResponse = await apiRequest(request, "get", "/projects", firstToken);
+  const projectsResponse = await apiRequest(page, "get", "/projects");
   const projects = (await projectsResponse.json()) as Array<{ _id: string; clientId: { _id: string } }>;
   const createdProject = projects.find((project) => project.clientId?._id);
   expect(createdProject).toBeTruthy();
   projectId = createdProject!._id;
   clientId = createdProject!.clientId._id;
 
-  await page.getByRole("button", { name: /logout/i }).click();
-  await expect(page).toHaveURL(/\/login/);
-  await page.goto("/projects");
-  await expect(page).toHaveURL(/\/login/);
-
   await registerAndLogin(page, secondEmail, password);
-  const secondToken = (await getToken(page)) || "";
-  const crossUserAssign = await apiRequest(request, "post", "/projects", secondToken, {
+  const crossUserAssign = await apiRequest(page, "post", "/projects", {
     name: `Cross user ${id}`,
     clientId,
     estimatedHours: 1,
@@ -116,6 +111,33 @@ test("complete freelancer client/project journey", async ({ page, request }) => 
   });
   expect(crossUserAssign.status()).toBe(400);
 
-  await apiRequest(request, "delete", `/projects/${projectId}`, firstToken);
-  await apiRequest(request, "delete", `/clients/${clientId}`, firstToken);
+  await page.getByRole("button", { name: /logout/i }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect.poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === "token")).toBe(false);
+  await page.goto("/projects");
+  await expect(page).toHaveURL(/\/login/);
+
+  await registerAndLogin(page, firstEmail, password);
+  await apiRequest(page, "delete", `/projects/${projectId}`);
+  await apiRequest(page, "delete", `/clients/${clientId}`);
+});
+
+test("unauthenticated API and protected page access are rejected", async ({ page }) => {
+  const origin = new URL(process.env.E2E_BASE_URL!).origin;
+  const response = await page.request.get(`${apiURL}/auth/me`, { headers: { Origin: origin } });
+  expect(response.status()).toBe(401);
+  await page.goto("/projects");
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("state-changing requests require the CSRF origin and header checks", async ({ page }) => {
+  const missingHeaderResponse = await page.request.post(`${apiURL}/auth/logout`, {
+    headers: { Origin: new URL(process.env.E2E_BASE_URL!).origin },
+  });
+  expect(missingHeaderResponse.status()).toBe(403);
+
+  const response = await page.request.post(`${apiURL}/auth/logout`, {
+    headers: { Origin: "https://attacker.example" },
+  });
+  expect(response.status()).toBe(403);
 });

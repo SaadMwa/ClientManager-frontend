@@ -61,7 +61,7 @@ function Login() {
         password: values.password,
       });
 
-      login(response.data.user, response.data.token);
+      login(response.data.user);
       navigate("/dashboard", { replace: true });
     } catch (error: unknown) {
       setServerError(getApiErrorMessage(error, "Login failed"));
