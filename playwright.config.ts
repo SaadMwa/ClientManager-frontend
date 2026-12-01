@@ -6,6 +6,7 @@ const apiURL = process.env.E2E_API_URL || "http://127.0.0.1:5000/api";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
+  globalTeardown: "./e2e/global_teardown.ts",
   expect: { timeout: 10_000 },
   use: {
     baseURL,
@@ -35,3 +36,4 @@ export default defineConfig({
       ]
     : undefined,
 });
+
