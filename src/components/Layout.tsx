@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/useAuth";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bars3Icon,
   ChartBarIcon,
+  Cog6ToothIcon,
   FolderOpenIcon,
   Squares2X2Icon,
   MoonIcon,
@@ -13,50 +14,23 @@ import {
 } from "@heroicons/react/24/outline";
 import Button from "./ui/Button";
 import { cn } from "../utils/cn";
+import { useTheme } from "../Context/useTheme";
 
 const navItems = [
   { label: "Dashboard", to: "/dashboard", icon: Squares2X2Icon },
   { label: "Projects", to: "/projects", icon: FolderOpenIcon },
   { label: "Clients", to: "/clients", icon: ChartBarIcon },
+  { label: "Settings", to: "/settings", icon: Cog6ToothIcon },
 ];
-
-type ThemeMode = "light" | "dark" | "system";
-
-const getStoredTheme = (): ThemeMode => {
-  if (typeof window === "undefined") return "system";
-  const stored = window.localStorage.getItem("theme");
-  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
-};
-
-const prefersDark = () =>
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const { logout, user } = useAuth();
+  const { theme, setTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>(getStoredTheme);
-  const [systemDark, setSystemDark] = useState(prefersDark);
-  const isDark = theme === "dark" || (theme === "system" && systemDark);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", isDark);
-    window.localStorage.setItem("theme", theme);
-  }, [isDark, theme]);
-
-  useEffect(() => {
-    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!media) return;
-
-    const handleChange = () => setSystemDark(media.matches);
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
 
   const cycleTheme = () => {
-    setTheme((current) => (current === "system" ? "light" : current === "light" ? "dark" : "system"));
+    setTheme(theme === "system" ? "light" : theme === "light" ? "dark" : "system");
   };
 
   const themeLabel =

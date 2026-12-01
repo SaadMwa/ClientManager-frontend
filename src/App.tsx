@@ -9,6 +9,7 @@ const Register = lazy(() => import("./components/Register"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Clients = lazy(() => import("./pages/AnalyticPage"));
 const Projects = lazy(() => import("./pages/ProjectPage"));
+const Settings = lazy(() => import("./pages/SettingsPage"));
 
 const RouteFallback = () => (
   <div className="mx-auto max-w-6xl p-6">
@@ -56,6 +57,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Clients />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
             </ProtectedRoute>
           }
         />

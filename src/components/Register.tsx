@@ -56,11 +56,11 @@ const Register = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-[rgb(var(--surface-0))] text-[rgb(var(--text-1))]">
       <div className="absolute inset-0">
         <div className="absolute -left-16 top-16 h-72 w-72 rounded-full bg-[rgba(56,116,255,0.2)] blur-3xl" />
         <div className="absolute bottom-0 right-10 h-96 w-96 rounded-full bg-[rgba(131,187,255,0.3)] blur-3xl" />
-        <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.55),rgba(255,255,255,0.12))]" />
+        <div className="absolute inset-0 bg-[rgb(var(--surface-0))]/35" />
       </div>
 
       <div className="relative z-10 flex min-h-screen items-center justify-center px-6 py-12">
@@ -68,11 +68,11 @@ const Register = () => {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="w-full max-w-md rounded-3xl border border-white/60 bg-white/75 p-8 shadow-2xl backdrop-blur"
+          className="w-full max-w-md rounded-3xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))]/95 p-8 text-[rgb(var(--text-1))] shadow-2xl backdrop-blur"
         >
           <div className="mb-8 text-center">
             <p className="text-xs uppercase tracking-[0.3em] text-[rgb(var(--text-2))]">Start here</p>
-            <h1 className="mt-3 text-3xl font-semibold">Create your workspace</h1>
+            <h1 className="mt-3 text-3xl font-semibold text-[rgb(var(--text-1))]">Create your workspace</h1>
             <p className="mt-2 text-sm text-[rgb(var(--text-2))]">
               Build a crisp portfolio dashboard in minutes.
             </p>
@@ -83,31 +83,31 @@ const Register = () => {
               <input
                 type="text"
                 id="register-name"
-                className="h-12 w-full rounded-2xl border border-white/60 bg-white/80 pl-11 pr-3 text-sm text-[rgb(var(--text-1))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
                 placeholder="Full name"
                 {...register("name")}
               />
               <UserIcon className="absolute left-3 top-3.5 h-5 w-5 text-[rgb(var(--text-2))]" />
-              {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
+              {errors.name && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.name.message}</p>}
             </div>
 
             <div className="relative">
               <input
                 type="email"
                 id="register-email"
-                className="h-12 w-full rounded-2xl border border-white/60 bg-white/80 pl-11 pr-3 text-sm text-[rgb(var(--text-1))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
                 placeholder="Email address"
                 {...register("email")}
               />
               <UserIcon className="absolute left-3 top-3.5 h-5 w-5 text-[rgb(var(--text-2))]" />
-              {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
+              {errors.email && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.email.message}</p>}
             </div>
 
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
                 id="register-password"
-                className="h-12 w-full rounded-2xl border border-white/60 bg-white/80 pl-11 pr-11 text-sm text-[rgb(var(--text-1))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
                 placeholder="Password"
                 {...register("password")}
               />
@@ -115,32 +115,32 @@ const Register = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-3.5 text-[rgb(var(--text-2))] hover:text-[rgb(var(--text-1))]"
+                className="absolute right-3 top-3.5 rounded text-[rgb(var(--text-2))] hover:text-[rgb(var(--text-1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--brand-2))]"
               >
                 {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
               </button>
               {errors.password && (
-                <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.password.message}</p>
               )}
             </div>
 
             <label className="flex items-start gap-2 text-sm text-[rgb(var(--text-2))]">
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4 rounded border-white/60 text-[rgb(var(--brand-2))]"
+                className="mt-1 h-4 w-4 rounded border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] text-[rgb(var(--brand-2))] focus-visible:ring-2 focus-visible:ring-[rgb(var(--brand-2))]"
                 {...register("agree")}
               />
               I agree to the Terms of Service and Privacy Policy.
             </label>
-            {errors.agree && <p className="text-xs text-red-500">{errors.agree.message}</p>}
+            {errors.agree && <p className="text-xs text-red-600 dark:text-red-400">{errors.agree.message}</p>}
 
             {serverError && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
                 {serverError}
               </div>
             )}
             {success && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {success}
               </div>
             )}

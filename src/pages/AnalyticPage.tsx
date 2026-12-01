@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import {
   ArrowDownTrayIcon,
   CheckIcon,
+  ChatBubbleLeftRightIcon,
   EnvelopeIcon,
   PencilIcon,
   PlusIcon,
@@ -23,11 +24,13 @@ import Input from "../components/ui/Input";
 import Skeleton from "../components/ui/Skeleton";
 import Tooltip from "../components/ui/Tooltip";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { getWhatsAppLink, normalizeWhatsAppNumber } from "../utils/whatsapp";
 
 interface Client {
   _id: string;
   name: string;
   email?: string;
+  whatsappNumber?: string;
   createdAt?: string;
 }
 
@@ -52,11 +55,13 @@ const AddClients = () => {
   const [search, setSearch] = useState("");
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [newWhatsApp, setNewWhatsApp] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [editWhatsApp, setEditWhatsApp] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const statsQuery = useQuery({
@@ -74,8 +79,14 @@ const AddClients = () => {
   });
 
   const addClientMutation = useMutation({
-    mutationFn: async () =>
-      (await API.post("/clients", { name: newName.trim(), email: newEmail.trim() })).data as Client,
+    mutationFn: async () => {
+      const whatsappNumber = normalizeWhatsAppNumber(newWhatsApp);
+      return (await API.post("/clients", {
+        name: newName.trim(),
+        email: newEmail.trim(),
+        ...(whatsappNumber ? { whatsappNumber } : {}),
+      })).data as Client;
+    },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["clients"] });
       const key = ["clients", { page, search: debouncedSearch }];
@@ -86,6 +97,9 @@ const AddClients = () => {
           _id: `tmp-${Date.now()}`,
           name: newName.trim(),
           email: newEmail.trim(),
+          ...(normalizeWhatsAppNumber(newWhatsApp)
+            ? { whatsappNumber: normalizeWhatsAppNumber(newWhatsApp) }
+            : {}),
           createdAt: new Date().toISOString(),
         };
         queryClient.setQueryData(key, {
@@ -105,6 +119,7 @@ const AddClients = () => {
       toast.success("Client added");
       setNewName("");
       setNewEmail("");
+      setNewWhatsApp("");
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
@@ -143,8 +158,12 @@ const AddClients = () => {
   });
 
   const updateClientMutation = useMutation({
-    mutationFn: async ({ id, name, email }: { id: string; name: string; email: string }) =>
-      (await API.put(`/clients/${id}`, { name, email })).data as Client,
+    mutationFn: async ({ id, name, email, whatsappNumber }: {
+      id: string;
+      name: string;
+      email: string;
+      whatsappNumber: string | undefined;
+    }) => (await API.put(`/clients/${id}`, { name, email, whatsappNumber: whatsappNumber ?? "" })).data as Client,
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ["clients"] });
       const key = ["clients", { page, search: debouncedSearch }];
@@ -154,7 +173,9 @@ const AddClients = () => {
         queryClient.setQueryData(key, {
           ...previous,
           clients: previous.clients.map((client) =>
-            client._id === payload.id ? { ...client, name: payload.name, email: payload.email } : client
+            client._id === payload.id
+              ? { ...client, name: payload.name, email: payload.email, whatsappNumber: payload.whatsappNumber }
+              : client
           ),
         });
       }
@@ -171,6 +192,7 @@ const AddClients = () => {
       setEditingId(null);
       setEditName("");
       setEditEmail("");
+      setEditWhatsApp("");
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
@@ -207,12 +229,14 @@ const AddClients = () => {
     setEditingId(client._id);
     setEditName(client.name);
     setEditEmail(client.email || "");
+    setEditWhatsApp(client.whatsappNumber || "");
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditName("");
     setEditEmail("");
+    setEditWhatsApp("");
   };
 
   const handleUpdate = () => {
@@ -224,8 +248,12 @@ const AddClients = () => {
       id: editingId,
       name: editName.trim(),
       email: editEmail.trim(),
+      whatsappNumber: normalizeWhatsAppNumber(editWhatsApp),
     });
   };
+
+  const newWhatsAppInvalid = newWhatsApp.trim() !== "" && !normalizeWhatsAppNumber(newWhatsApp);
+  const editWhatsAppInvalid = editWhatsApp.trim() !== "" && !normalizeWhatsAppNumber(editWhatsApp);
 
   const exportClients = async () => {
     try {
@@ -307,9 +335,22 @@ const AddClients = () => {
                   className="pl-10"
                 />
               </div>
+              <label className="block space-y-1 text-xs font-medium text-[rgb(var(--text-2))]">
+                WhatsApp number (optional)
+                <Input
+                  type="tel"
+                  value={newWhatsApp}
+                  onChange={(event) => setNewWhatsApp(event.target.value)}
+                  placeholder="03xx xxx xxxx or +92..."
+                  aria-invalid={newWhatsAppInvalid}
+                />
+              </label>
+              {newWhatsAppInvalid && (
+                <p className="text-xs text-[rgb(var(--danger))]">Enter a valid Pakistani mobile or international number.</p>
+              )}
               <Button
                 onClick={() => addClientMutation.mutate()}
-                disabled={!newName.trim() || !newEmail.trim() || addClientMutation.isPending}
+                disabled={!newName.trim() || !newEmail.trim() || newWhatsAppInvalid || addClientMutation.isPending}
                 className="w-full justify-center"
               >
                 <PlusIcon className="h-4 w-4" />
@@ -356,12 +397,25 @@ const AddClients = () => {
                               <EnvelopeIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgb(var(--text-2))]" />
                               <Input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} placeholder="Client email" className="pl-10 text-sm" />
                             </div>
+                            <label className="block space-y-1 text-xs font-medium text-[rgb(var(--text-2))]">
+                              WhatsApp number (optional)
+                              <Input
+                                type="tel"
+                                value={editWhatsApp}
+                                onChange={(event) => setEditWhatsApp(event.target.value)}
+                                placeholder="03xx xxx xxxx or +92..."
+                                aria-invalid={editWhatsAppInvalid}
+                              />
+                            </label>
+                            {editWhatsAppInvalid && (
+                              <p className="text-xs text-[rgb(var(--danger))]">Enter a valid Pakistani mobile or international number.</p>
+                            )}
                             <div className="flex items-center justify-end gap-2">
                               <Button size="sm" variant="ghost" onClick={cancelEdit} disabled={updateClientMutation.isPending}>
                                 <XMarkIcon className="h-4 w-4" />
                                 Cancel
                               </Button>
-                              <Button size="sm" onClick={handleUpdate} disabled={!editName.trim() || !editEmail.trim() || updateClientMutation.isPending}>
+                              <Button size="sm" onClick={handleUpdate} disabled={!editName.trim() || !editEmail.trim() || editWhatsAppInvalid || updateClientMutation.isPending}>
                                 <CheckIcon className="h-4 w-4" />
                                 {updateClientMutation.isPending ? "Saving..." : "Save"}
                               </Button>
@@ -374,8 +428,23 @@ const AddClients = () => {
                             <div>
                               <p className="text-sm font-semibold text-[rgb(var(--text-1))]">{client.name}</p>
                               <p className="text-xs text-[rgb(var(--text-2))]">{client.email || "No email on file"}</p>
+                              {client.whatsappNumber && (
+                                <p className="mt-1 text-xs text-[rgb(var(--text-2))]">WhatsApp: {client.whatsappNumber}</p>
+                              )}
                             </div>
                             <div className="flex items-center gap-2">
+                              {client.whatsappNumber && (
+                                <a
+                                  href={getWhatsAppLink(client.whatsappNumber)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Open WhatsApp chat with ${client.name}`}
+                                  className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-[rgb(var(--success))] transition hover:bg-[rgb(var(--surface-1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--brand-2))]"
+                                >
+                                  <ChatBubbleLeftRightIcon className="h-4 w-4" />
+                                  WhatsApp
+                                </a>
+                              )}
                               {client.createdAt && (
                                 <Badge tone="neutral">{new Date(client.createdAt).toLocaleDateString()}</Badge>
                               )}
