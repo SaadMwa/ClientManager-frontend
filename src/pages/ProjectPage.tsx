@@ -162,7 +162,19 @@ const Projects = () => {
       }
       return { previous };
     },
-    onSuccess: () => {
+    onSuccess: (saved, payload) => {
+      // Show a new project straight away. The slower refresh below then confirms it.
+      if (!editingProject) {
+        const selectedClient = clients.find((client) => client._id === payload.clientId);
+        const shown = {
+          ...saved,
+          clientId: selectedClient ? { _id: selectedClient._id, name: selectedClient.name } : saved.clientId,
+        } as Project;
+        queryClient.setQueryData<Project[]>(["projects"], (current) => [
+          shown,
+          ...(current ?? []).filter((project) => project._id !== shown._id),
+        ]);
+      }
       toast.success(editingProject ? "Project updated" : "Project created");
       setIsFormOpen(false);
       setEditingProject(null);

@@ -110,11 +110,23 @@ const AddClients = () => {
           clients: [optimisticClient, ...previous.clients].slice(0, 8),
         });
       }
-      return { previous, key };
+      // Keep the numbers at the top in step with the new client.
+      const previousStats = queryClient.getQueryData<Stats>(["clients", "stats"]);
+      if (previousStats) {
+        queryClient.setQueryData<Stats>(["clients", "stats"], {
+          ...previousStats,
+          totalClients: previousStats.totalClients + 1,
+          recentClients: previousStats.recentClients + 1,
+        });
+      }
+      return { previous, key, previousStats };
     },
     onError: (_error, _vars, context) => {
       if (context?.previous && context?.key) {
         queryClient.setQueryData(context.key, context.previous);
+      }
+      if (context?.previousStats) {
+        queryClient.setQueryData(["clients", "stats"], context.previousStats);
       }
       toast.error("Could not add client");
     },
@@ -513,7 +525,7 @@ const AddClients = () => {
       <ConfirmDialog
         open={confirmOpen}
         title="Delete client"
-        description="This action permanently removes the client and their notes."
+        description="This permanently removes the client, along with their projects, logged hours and notes."
         confirmLabel="Delete client"
         onClose={() => setConfirmOpen(false)}
         onConfirm={confirmDelete}
