@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const baseURL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "/api");
+// In production always use the same-site "/api" path (rewritten to the backend by vercel.json),
+// so the login cookie is first-party and not blocked. VITE_API_URL only applies to local development.
+const baseURL = import.meta.env.DEV ? import.meta.env.VITE_API_URL || "http://localhost:5000/api" : "/api";
 
 const API = axios.create({
     baseURL,
