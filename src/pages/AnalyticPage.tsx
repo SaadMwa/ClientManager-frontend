@@ -25,12 +25,15 @@ import Skeleton from "../components/ui/Skeleton";
 import Tooltip from "../components/ui/Tooltip";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { getWhatsAppLink, normalizeWhatsAppNumber } from "../utils/whatsapp";
+import { fromLocalDateInput, getFollowUpBadge, toLocalDateInput } from "../utils/followUp";
 
 interface Client {
   _id: string;
   name: string;
   email?: string;
   whatsappNumber?: string;
+  nextFollowUpAt?: string | null;
+  lastContactedAt?: string | null;
   createdAt?: string;
 }
 
@@ -155,6 +158,16 @@ const AddClients = () => {
       queryClient.invalidateQueries({ queryKey: ["clients", "stats"] });
       queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
+  });
+
+  const followUpMutation = useMutation({
+    mutationFn: async ({ id, date }: { id: string; date: string }) =>
+      (await API.patch(`/clients/${id}/follow-up`, { nextFollowUpAt: fromLocalDateInput(date) })).data as Client,
+    onSuccess: (_data, vars) => {
+      toast.success(vars.date ? "Follow-up date saved" : "Follow-up cleared");
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    },
+    onError: () => toast.error("Could not save the follow-up date"),
   });
 
   const updateClientMutation = useMutation({
@@ -286,9 +299,9 @@ const AddClients = () => {
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[rgb(var(--text-2))]">Client manager</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-[rgb(var(--text-2))]">Your clients</p>
             <h1 className="text-3xl font-semibold text-[rgb(var(--text-1))] dark:text-white">Clients</h1>
-            <p className="mt-1 text-sm text-[rgb(var(--text-2))] dark:text-gray-300">
+            <p className="mt-1 text-sm text-[rgb(var(--text-2))]">
               Capture new clients fast and keep your pipeline tidy.
             </p>
           </div>
@@ -301,13 +314,13 @@ const AddClients = () => {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
           {statsQuery.isLoading
             ? Array.from({ length: 3 }).map((_, idx) => <Skeleton key={idx} className="h-28 w-full" />)
             : summaryCards.map((card) => (
-                <Card key={card.label} className="p-5">
-                  <p className="text-xs uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">{card.label}</p>
-                  <p className="mt-3 text-2xl font-semibold text-[rgb(var(--text-1))]">{card.value}</p>
+                <Card key={card.label} className="p-3 md:p-5">
+                  <p className="text-[10px] uppercase tracking-[0.12em] text-[rgb(var(--text-2))] md:text-xs md:tracking-[0.2em]">{card.label}</p>
+                  <p className="mt-2 text-xl font-semibold text-[rgb(var(--text-1))] md:mt-3 md:text-2xl">{card.value}</p>
                 </Card>
               ))}
         </div>
@@ -315,7 +328,7 @@ const AddClients = () => {
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1.4fr]">
           <Card className="p-6">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[rgba(56,116,255,0.15)] text-[rgb(var(--brand-2))]">
+              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[rgba(79,70,229,0.15)] text-[rgb(var(--brand-2))]">
                 <UserGroupIcon className="h-5 w-5" />
               </div>
               <div>
@@ -384,7 +397,7 @@ const AddClients = () => {
                   ))}
                 </div>
               ) : clients.length === 0 ? (
-                <EmptyState title="No clients yet" description="Add your first client to get started." />
+                <EmptyState title="No clients yet" description="Add your first client above. Then pick a follow-up date, and Chasely will remind you when to contact them." />
               ) : (
                 <AnimatePresence>
                   {clients.map((client, index) => (
@@ -424,29 +437,26 @@ const AddClients = () => {
                         </div>
                       ) : (
                         <div className="rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-2))] px-4 py-3">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-semibold text-[rgb(var(--text-1))]">{client.name}</p>
-                              <p className="text-xs text-[rgb(var(--text-2))]">{client.email || "No email on file"}</p>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-[rgb(var(--text-1))]">{client.name}</p>
+                              <p className="truncate text-xs text-[rgb(var(--text-2))]">{client.email || "No email on file"}</p>
                               {client.whatsappNumber && (
-                                <p className="mt-1 text-xs text-[rgb(var(--text-2))]">WhatsApp: {client.whatsappNumber}</p>
+                                <p className="mt-1 truncate text-xs text-[rgb(var(--text-2))]">WhatsApp: {client.whatsappNumber}</p>
                               )}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex shrink-0 items-center gap-1">
                               {client.whatsappNumber && (
                                 <a
                                   href={getWhatsAppLink(client.whatsappNumber)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   aria-label={`Open WhatsApp chat with ${client.name}`}
-                                  className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-[rgb(var(--success))] transition hover:bg-[rgb(var(--surface-1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--brand-2))]"
+                                  className="inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[rgb(var(--success))] transition hover:bg-[rgb(var(--surface-1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--brand-2))]"
                                 >
                                   <ChatBubbleLeftRightIcon className="h-4 w-4" />
-                                  WhatsApp
+                                  <span className="hidden sm:inline">WhatsApp</span>
                                 </a>
-                              )}
-                              {client.createdAt && (
-                                <Badge tone="neutral">{new Date(client.createdAt).toLocaleDateString()}</Badge>
                               )}
                               <Tooltip label="Edit client">
                                 <Button size="icon" variant="ghost" onClick={() => startEdit(client)} aria-label="Edit client">
@@ -459,6 +469,24 @@ const AddClients = () => {
                                 </Button>
                               </Tooltip>
                             </div>
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <label className="flex items-center gap-2 text-xs font-medium text-[rgb(var(--text-2))]">
+                              Remind me on
+                              <input
+                                type="date"
+                                value={toLocalDateInput(client.nextFollowUpAt)}
+                                onChange={(event) => followUpMutation.mutate({ id: client._id, date: event.target.value })}
+                                className="h-9 rounded-lg border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-2 text-xs text-[rgb(var(--text-1))]"
+                                title="Pick the day you want to be reminded to contact this client"
+                                aria-label={`Follow-up date for ${client.name}`}
+                              />
+                            </label>
+                            {client.nextFollowUpAt && (
+                              <Badge tone={getFollowUpBadge(client.nextFollowUpAt).tone}>
+                                {getFollowUpBadge(client.nextFollowUpAt).label}
+                              </Badge>
+                            )}
                           </div>
                         </div>
                       )}

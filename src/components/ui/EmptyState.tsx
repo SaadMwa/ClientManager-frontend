@@ -12,11 +12,11 @@ const EmptyState = ({ title, description, action, className }: EmptyStateProps) 
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[rgb(var(--stroke-1))] bg-white/70 px-6 py-14 text-center dark:border-gray-700 dark:bg-gray-800/60",
+        "flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-6 py-14 text-center",
         className
       )}
     >
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgba(56,116,255,0.12)] text-[rgb(var(--brand-2))]">
+      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgba(79,70,229,0.12)] text-[rgb(var(--brand-2))]">
         <svg
           width="34"
           height="34"
@@ -37,7 +37,7 @@ const EmptyState = ({ title, description, action, className }: EmptyStateProps) 
         <h3 className="text-lg font-semibold text-[rgb(var(--text-1))] dark:text-white">
           {title}
         </h3>
-        <p className="mt-1 text-sm text-[rgb(var(--text-2))] dark:text-gray-400">
+        <p className="mt-1 text-sm text-[rgb(var(--text-2))]">
           {description}
         </p>
       </div>

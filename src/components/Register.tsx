@@ -17,7 +17,7 @@ import Button from "./ui/Button";
 const schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
   agree: z.boolean().refine((val) => val, "Please accept the terms"),
 });
 
@@ -58,7 +58,7 @@ const Register = () => {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[rgb(var(--surface-0))] text-[rgb(var(--text-1))]">
       <div className="absolute inset-0">
-        <div className="absolute -left-16 top-16 h-72 w-72 rounded-full bg-[rgba(56,116,255,0.2)] blur-3xl" />
+        <div className="absolute -left-16 top-16 h-72 w-72 rounded-full bg-[rgba(79,70,229,0.2)] blur-3xl" />
         <div className="absolute bottom-0 right-10 h-96 w-96 rounded-full bg-[rgba(131,187,255,0.3)] blur-3xl" />
         <div className="absolute inset-0 bg-[rgb(var(--surface-0))]/35" />
       </div>
@@ -83,7 +83,7 @@ const Register = () => {
               <input
                 type="text"
                 id="register-name"
-                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(79,70,229,0.2)]"
                 placeholder="Full name"
                 {...register("name")}
               />
@@ -95,7 +95,7 @@ const Register = () => {
               <input
                 type="email"
                 id="register-email"
-                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-3 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(79,70,229,0.2)]"
                 placeholder="Email address"
                 {...register("email")}
               />
@@ -107,7 +107,7 @@ const Register = () => {
               <input
                 type={showPassword ? "text" : "password"}
                 id="register-password"
-                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] pl-11 pr-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(79,70,229,0.2)]"
                 placeholder="Password"
                 {...register("password")}
               />

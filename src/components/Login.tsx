@@ -72,7 +72,7 @@ function Login() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[rgb(var(--surface-0))] text-[rgb(var(--text-1))]">
       <div className="absolute inset-0">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-[rgba(56,116,255,0.25)] blur-3xl" />
+        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-[rgba(79,70,229,0.25)] blur-3xl" />
         <div className="absolute bottom-10 right-0 h-80 w-80 rounded-full bg-[rgba(131,187,255,0.35)] blur-3xl" />
         <div className="absolute inset-0 bg-[rgb(var(--surface-0))]/35" />
       </div>
@@ -90,7 +90,7 @@ function Login() {
             </p>
             <h1 className="mt-3 text-3xl font-semibold text-[rgb(var(--text-1))]">Sign in to your workspace</h1>
             <p className="mt-2 text-sm text-[rgb(var(--text-2))]">
-              Track clients, projects, and revenue from one polished hub.
+              Know who to chase today, and who owes you money.
             </p>
           </div>
 
@@ -99,7 +99,7 @@ function Login() {
               <input
                 type="email"
                 id="login-email"
-                className="peer h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="peer h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(79,70,229,0.2)]"
                 placeholder="Email Address"
                 {...register("email")}
               />
@@ -113,7 +113,7 @@ function Login() {
               <input
                 type={showPassword ? "text" : "password"}
                 id="login-password"
-                className="peer h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(56,116,255,0.2)]"
+                className="peer h-12 w-full rounded-2xl border border-[rgb(var(--stroke-1))] bg-[rgb(var(--surface-1))] px-11 text-sm text-[rgb(var(--text-1))] placeholder:text-[rgb(var(--text-2))] shadow-sm outline-none transition focus:border-[rgb(var(--brand-2))] focus:ring-2 focus:ring-[rgba(79,70,229,0.2)]"
                 placeholder="Password"
                 {...register("password")}
               />

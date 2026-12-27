@@ -9,7 +9,7 @@ const toneStyles: Record<BadgeTone, string> = {
   warning:
     "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800",
   neutral:
-    "bg-slate-100 text-slate-700 border-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600",
+    "bg-[rgb(var(--surface-2))] text-[rgb(var(--text-2))] border-[rgb(var(--stroke-1))]",
   danger:
     "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-200 dark:border-red-800",
 };
@@ -21,7 +21,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 const Badge = ({ tone = "neutral", className, ...props }: BadgeProps) => (
   <span
     className={cn(
-      "inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide",
+      "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide",
       toneStyles[tone],
       className
     )}

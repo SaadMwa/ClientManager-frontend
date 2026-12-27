@@ -17,6 +17,10 @@ import {
 } from "@heroicons/react/24/outline";
 import API from "../api/axios";
 import Layout from "../components/Layout";
+import WelcomeCard from "../components/WelcomeCard";
+import FollowUpCard from "../components/FollowUpCard";
+import PaymentsCard from "../components/PaymentsCard";
+import InsightsCard from "../components/InsightsCard";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
@@ -125,27 +129,36 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <WelcomeCard show={!isLoading && (projectsQuery.data?.length ?? 0) === 0 && (statsQuery.data?.totalClients ?? 0) === 0} />
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <FollowUpCard />
+          <PaymentsCard />
+        </div>
+
+        <InsightsCard />
+
+        <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, idx) => <Skeleton key={idx} className="h-28 w-full" />)
           ) : (
             <>
-              <Card className="p-5">
+              <Card className="p-4 md:p-5">
                 <p className="text-xs uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">Total revenue</p>
                 <p className="mt-3 text-2xl font-semibold">{formatCurrency(totalRevenue)}</p>
                 <BanknotesIcon className="mt-3 h-5 w-5 text-[rgb(var(--brand-2))]" />
               </Card>
-              <Card className="p-5">
+              <Card className="p-4 md:p-5">
                 <p className="text-xs uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">Average month</p>
                 <p className="mt-3 text-2xl font-semibold">{formatCurrency(averageRevenue)}</p>
                 <ChartBarIcon className="mt-3 h-5 w-5 text-[rgb(var(--brand-2))]" />
               </Card>
-              <Card className="p-5">
+              <Card className="p-4 md:p-5">
                 <p className="text-xs uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">Projects</p>
                 <p className="mt-3 text-2xl font-semibold">{projectsQuery.data?.length ?? 0}</p>
                 <ChartBarIcon className="mt-3 h-5 w-5 text-[rgb(var(--brand-2))]" />
               </Card>
-              <Card className="p-5">
+              <Card className="p-4 md:p-5">
                 <p className="text-xs uppercase tracking-[0.2em] text-[rgb(var(--text-2))]">Clients</p>
                 <p className="mt-3 text-2xl font-semibold">{statsQuery.data?.totalClients ?? 0}</p>
                 <UserGroupIcon className="mt-3 h-5 w-5 text-[rgb(var(--brand-2))]" />
